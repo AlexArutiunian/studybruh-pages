@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Лабораторная работа №5. Битва методов оптимизации</title>
+<style>body{font:16px/1.55 system-ui,sans-serif;max-width:780px;margin:32px auto;padding:0 20px;color:#171717;background:#fff}h1{font-size:1.75rem;line-height:1.25}h2{font-size:1.2rem}section{border-bottom:1px solid #ddd;padding:12px 0 20px}details{border:1px solid #ccc;padding:8px 12px;margin:10px 0;border-radius:4px}summary{cursor:pointer;font-weight:600}details p{margin:12px 0}.formula{overflow-x:auto;max-width:100%;margin:12px 0}mjx-container[display=true]{margin:0.6em 0!important}small{color:#555;display:block;margin:10px 0}fieldset{border:0;padding:0;margin:10px 0}label{display:inline-block;margin:4px 16px 4px 0}button{font:inherit;padding:5px 12px;cursor:pointer;background:white;border:1px solid #aaa;border-radius:4px}textarea{width:100%;box-sizing:border-box;font:inherit}a{color:inherit}</style><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{skipHtmlTags:['script','noscript','style','textarea','pre','code']}};</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js"></script>
+</head>
+<body><h1>Лабораторная работа №5. Битва методов оптимизации</h1><p>Ответь на вопрос без подсказок, затем проверь себя и отметь результат. Вариант 8: ACO_R, метод Нелдера-Мида и функция Химмельблау.</p><p><a href="#results">Перейти к итогам</a></p>
+<section><h2>1. Постановка задачи</h2><p><strong>Что нужно сделать в лабораторной работе №5? Какие методы, функция и ограничения заданы в варианте 8?</strong></p><details><summary>Показать / скрыть ответ</summary>
+<p>Найти минимум функции Химмельблау на квадрате $[-5;5]^2$ тремя способами: непрерывным муравьиным алгоритмом ACO_R (Ant Colony Optimization for Continuous Domains), методом Нелдера-Мида и их последовательным гибридом.</p>
+<div class="formula">$$\min_{x\in[-5;5]^2}f(x),\qquad x=(x_1,x_2)$$</div>
+<p>$x$ - точка с двумя координатами; $f(x)$ - значение целевой функции. На один запуск разрешено не более 10 000 вычислений функции. Нужно сравнить три метода на 30 запусках каждого.</p>
+</details><p><strong>Дополнительный вопрос:</strong> Что возвращает оптимизатор: все четыре минимума или одну лучшую точку?</p><details><summary>Показать / скрыть ответ</summary>
+<p>Одну лучшую найденную точку и значение функции в ней. Не требуется найти все четыре минимума.</p>
+</details><fieldset><legend>Оценка ответа:</legend><label><input type="radio" name="q0" value="Знаю"> Знаю</label><label><input type="radio" name="q0" value="Плаваю"> Плаваю</label><label><input type="radio" name="q0" value="Не знаю"> Не знаю</label></fieldset></section>
+<section><h2>2. Функция Химмельблау</h2><p><strong>Запиши формулу тестовой функции. Почему её глобальный минимум равен нулю?</strong></p><details><summary>Показать / скрыть ответ</summary>
+<div class="formula">$$f(x_1,x_2)=(x_1^2+x_2-11)^2+(x_1+x_2^2-7)^2$$</div>
+<p>Это сумма двух квадратов, поэтому $f(x_1,x_2)\ge 0$. В точке $(3;2)$ оба выражения в скобках равны нулю. Значит, ноль действительно достигается и является глобальным минимумом.</p>
+<p>Другие минимумы приближённо: $(-2{,}805118;3{,}131312)$, $(-3{,}779310;-3{,}283186)$, $(3{,}584428;-1{,}848126)$.</p>
+</details><p><strong>Дополнительный вопрос:</strong> Найди $f(0,0)$ и $f(3,2)$.</p><details><summary>Показать / скрыть ответ</summary>
+<div class="formula">$$f(0,0)=(-11)^2+(-7)^2=170$$</div>
+<div class="formula">$$f(3,2)=(9+2-11)^2+(3+4-7)^2=0$$</div>
+</details><fieldset><legend>Оценка ответа:</legend><label><input type="radio" name="q1" value="Знаю"> Знаю</label><label><input type="radio" name="q1" value="Плаваю"> Плаваю</label><label><input type="radio" name="q1" value="Не знаю"> Не знаю</label></fieldset></section>
+<section><h2>3. Свойства функции и методы поиска</h2><p><strong>Что такое локальный и глобальный минимумы? Почему функция Химмельблау удобна для сравнения методов?</strong></p><details><summary>Показать / скрыть ответ</summary>
+<p>Локальный минимум - точка, где значение функции не больше значений в некоторой её окрестности. Глобальный минимум - точка, где значение не больше значений во всей допустимой области.</p>
+<p>У функции Химмельблау четыре равнозначных глобальных минимума. Функция гладкая, неотрицательная и несепарабельная: координаты связаны в выражениях, поэтому нельзя просто минимизировать две независимые функции по отдельности. ACO_R исследует разные области, а Нелдер-Мид уточняет решение около начальной точки.</p>
+</details><p><strong>Дополнительный вопрос:</strong> Может ли алгоритм вернуть минимум с отрицательными координатами?</p><details><summary>Показать / скрыть ответ</summary>
+<p>Да. Ограничение относится к диапазону координат, а не к их знаку. Неотрицательным должно быть значение функции, а не координаты.</p>
+</details><fieldset><legend>Оценка ответа:</legend><label><input type="radio" name="q2" value="Знаю"> Знаю</label><label><input type="radio" name="q2" value="Плаваю"> Плаваю</label><label><input type="radio" name="q2" value="Не знаю"> Не знаю</label></fieldset></section>
+<section><h2>4. ACO_R: создание архива</h2><p><strong>Что такое архив решений? Как он создаётся в начале работы ACO_R и что хранит?</strong></p><details><summary>Показать / скрыть ответ</summary>
+<p>Архив - набор лучших из сохранённых точек. В <code>aco.py</code> начальный архив состоит из 40 случайных точек с равномерным распределением по допустимому квадрату. Для каждой точки вычисляется функция, затем точки сортируются по возрастанию её значения.</p>
+<p><code>rng.uniform(lower, upper, size=(size, 2))</code> создаёт координаты, <code>np.argsort(values)</code> возвращает индексы для сортировки. При стандартном бюджете массив <code>archive</code> имеет размер 40 на 2, а <code>values</code> - 40 значений функции.</p>
+</details><p><strong>Дополнительный вопрос:</strong> Сколько NFE потрачено после создания и оценки начального архива?</p><details><summary>Показать / скрыть ответ</summary>
+<p>40. Сортировка уже вычисленных значений дополнительных вызовов функции не требует.</p>
+</details><fieldset><legend>Оценка ответа:</legend><label><input type="radio" name="q3" value="Знаю"> Знаю</label><label><input type="radio" name="q3" value="Плаваю"> Плаваю</label><label><input type="radio" name="q3" value="Не знаю"> Не знаю</label></fieldset></section>
+<section><h2>5. ACO_R: ранговые веса</h2><p><strong>Запиши формулу рангового веса. От чего зависит вес и что означает параметр $q$?</strong></p><details><summary>Показать / скрыть ответ</summary>
+<div class="formula">$$w_l=\frac{1}{qk\sqrt{2\pi}}\exp\left(-\frac{(l-1)^2}{2q^2k^2}\right)$$</div>
+<p>$k=40$ - размер архива, $l=1,\ldots,k$ - ранг точки после сортировки, $q=0{,}1$ - ширина распределения весов, $w_l$ - вес точки. $\exp(z)=e^z$ - экспонента.</p>
+<p>Лучшей точке соответствует ранг 1 и наибольший вес. Малое $q$ усиливает предпочтение лучших точек. При увеличении $q$ веса становятся более равномерными.</p>
+</details><p><strong>Дополнительный вопрос:</strong> Почему в коде <code>np.arange(size)</code> начинается с нуля, а формула использует $l-1$?</p><details><summary>Показать / скрыть ответ</summary>
+<p>Индекс в массиве равен $l-1$. Лучшая точка имеет индекс 0 и ранг 1. Код использует индексы вместо рангов, поэтому отдельно вычитать 1 не нужно.</p>
+</details><fieldset><legend>Оценка ответа:</legend><label><input type="radio" name="q4" value="Знаю"> Знаю</label><label><input type="radio" name="q4" value="Плаваю"> Плаваю</label><label><input type="radio" name="q4" value="Не знаю"> Не знаю</label></fieldset></section>
+<section><h2>6. ACO_R: вероятности выбора</h2><p><strong>Как из весов получить вероятности? Почему в реализации нет множителя $1/(qk\sqrt{2\pi})$?</strong></p><details><summary>Показать / скрыть ответ</summary>
+<div class="formula">$$p_l=\frac{w_l}{\sum_{j=1}^k w_j},\qquad \sum_{l=1}^k p_l=1$$</div>
+<p>$p_l$ - вероятность выбрать точку ранга $l$, $j$ - индекс суммирования по всему архиву. Общий положительный множитель весов сокращается при делении на их сумму.</p>
+<p>В коде <code>weights /= weights.sum()</code> нормирует веса, а <code>rng.choice(size, p=weights)</code> случайно выбирает индекс с этими вероятностями.</p>
+</details><p><strong>Дополнительный вопрос:</strong> Веса трёх точек равны 4, 2 и 1. Какова вероятность выбрать вторую?</p><details><summary>Показать / скрыть ответ</summary>
+<div class="formula">$$p_2=\frac{2}{4+2+1}=\frac27\approx 0{,}286$$</div>
+</details><fieldset><legend>Оценка ответа:</legend><label><input type="radio" name="q5" value="Знаю"> Знаю</label><label><input type="radio" name="q5" value="Плаваю"> Плаваю</label><label><input type="radio" name="q5" value="Не знаю"> Не знаю</label></fieldset></section>
+<section><h2>7. ACO_R: разброс кандидатов</h2><p><strong>Как вычисляется стандартное отклонение при генерации нового решения? Расшифруй все обозначения.</strong></p><details><summary>Показать / скрыть ответ</summary>
+<div class="formula">$$\sigma_{l,i}=\frac{\xi}{k-1}\sum_{j=1}^k|s_{j,i}-s_{l,i}|$$</div>
+<p>$i=1,2$ - номер координаты; $j$ - номер точки архива; $l$ - номер выбранной точки; $s_{j,i}$ - координата $i$ точки $j$; $s_{l,i}$ - координата выбранного центра. $\xi=0{,}85$ - коэффициент масштаба разброса.</p>
+<p>$\sigma_{l,i}$ - стандартное отклонение, то есть величина разброса новой координаты вокруг центра. Сумма делится на $k-1$, поскольку расстояние до самой выбранной точки равно нулю. В коде предусмотрена защита для архива из одной точки.</p>
+</details><p><strong>Дополнительный вопрос:</strong> По одной координате архив состоит из точек 0, 2, 4. Выбран центр 2, $\xi=0{,}85$. Чему равен разброс?</p><details><summary>Показать / скрыть ответ</summary>
+<div class="formula">$$\sigma=\frac{0{,}85}{3-1}(2+0+2)=1{,}7$$</div>
+</details><fieldset><legend>Оценка ответа:</legend><label><input type="radio" name="q6" value="Знаю"> Знаю</label><label><input type="radio" name="q6" value="Плаваю"> Плаваю</label><label><input type="radio" name="q6" value="Не знаю"> Не знаю</label></fieldset></section>
+<section><h2>8. ACO_R: нормальное распределение</h2><p><strong>Как из выбранной точки и разброса получается новый кандидат? Для чего используется np.clip?</strong></p><details><summary>Показать / скрыть ответ</summary>
+<div class="formula">$$y_i\sim\mathcal N(s_{l,i},\sigma_{l,i}^2)$$</div>
+<p>$y_i$ - новая координата; $\mathcal N(\mu,\sigma^2)$ - нормальное распределение со средним $\mu$ и дисперсией $\sigma^2$. Стандартное отклонение равно $\sigma$. Координаты генерируются независимо при фиксированном выбранном центре.</p>
+<p><code>rng.normal(center, spread)</code> принимает среднее и стандартное отклонение, а не дисперсию. <code>np.clip(..., lower, upper)</code> ограничивает координаты допустимым диапазоном.</p>
+<p>Нижняя граница разброса $10^{-12}(b_i-a_i)$ не даёт ему стать нулевым; $a_i,b_i$ - нижняя и верхняя границы координаты.</p>
+</details><p><strong>Дополнительный вопрос:</strong> Во что превратится кандидат $(6;-7)$ после ограничения на квадрате $[-5;5]^2$?</p><details><summary>Показать / скрыть ответ</summary>
+<p>В $(5;-5)$. Координаты ограничиваются отдельно.</p>
+</details><fieldset><legend>Оценка ответа:</legend><label><input type="radio" name="q7" value="Знаю"> Знаю</label><label><input type="radio" name="q7" value="Плаваю"> Плаваю</label><label><input type="radio" name="q7" value="Не знаю"> Не знаю</label></fieldset></section>
+<section><h2>9. ACO_R: обновление архива</h2><p><strong>Что происходит после генерации новых кандидатов? Какие параметры определяют размеры архива и поколения?</strong></p><details><summary>Показать / скрыть ответ</summary>
+<p><code>archive_size=40</code> - размер архива, <code>n_ants=20</code> - максимальное число новых кандидатов за итерацию. Старые и новые точки объединяются, сортируются по уже вычисленным значениям функции, затем сохраняются 40 лучших.</p>
+<p><code>np.vstack</code> объединяет массивы координат по строкам, <code>np.concatenate</code> объединяет массивы значений функции. При неполном остатке бюджета число кандидатов уменьшается.</p>
+</details><p><strong>Дополнительный вопрос:</strong> Может ли значение лучшей точки ухудшиться после такого отбора?</p><details><summary>Показать / скрыть ответ</summary>
+<p>Нет: старая лучшая точка входит в объединённый набор, из которого снова выбираются лучшие. Значение минимума может уменьшиться или остаться прежним.</p>
+</details><fieldset><legend>Оценка ответа:</legend><label><input type="radio" name="q8" value="Знаю"> Знаю</label><label><input type="radio" name="q8" value="Плаваю"> Плаваю</label><label><input type="radio" name="q8" value="Не знаю"> Не знаю</label></fieldset></section>
+<section><h2>10. Нелдер-Мид: начальный симплекс</h2><p><strong>Что такое симплекс? Как строится начальный симплекс в нашей двумерной задаче?</strong></p><details><summary>Показать / скрыть ответ</summary>
+<p>В двумерном пространстве симплекс - треугольник из трёх вершин. Начальную точку $x_0$ копируют и смещают две копии по одной координате на шаг $h=0{,}5$ (при необходимости в обратную сторону или меньшим шагом, чтобы остаться в границах). Затем вычисляют значения функции в вершинах. В гибриде $x_0$ - лучшая точка ACO_R; в отдельном Нелдере-Миде она случайная.</p>
+</details><p><strong>Дополнительный вопрос:</strong> Построй начальный симплекс при $x_0=(2;2)$, $h=0{,}5$ и стандартных границах.</p><details><summary>Показать / скрыть ответ</summary>
+<div class="formula">$$A=(2;2),\quad B=(2{,}5;2),\quad C=(2;2{,}5)$$</div>
+<p>Для оценки всех трёх вершин нужны три вычисления функции.</p>
+</details><fieldset><legend>Оценка ответа:</legend><label><input type="radio" name="q9" value="Знаю"> Знаю</label><label><input type="radio" name="q9" value="Плаваю"> Плаваю</label><label><input type="radio" name="q9" value="Не знаю"> Не знаю</label></fieldset></section>
+<section><h2>11. Нелдер-Мид: сортировка и отражение</h2><p><strong>Как выбирают центр симплекса и отражают худшую вершину? В каком случае отражение принимается без дополнительных действий?</strong></p><details><summary>Показать / скрыть ответ</summary>
+<p>После сортировки $x_b$ - лучшая вершина, $x_s$ - вторая, $x_w$ - худшая. Центр двух лучших вершин:</p>
+<div class="formula">$$c=\frac{x_b+x_s}{2}$$</div>
+<p>Отражённая точка:</p>
+<div class="formula">$$x_r=c+\alpha(c-x_w),\qquad \alpha=1$$</div>
+<p>$\alpha$ - коэффициент отражения. Если $f(x_b)\le f(x_r)&lt;f(x_s)$, худшую вершину заменяют отражённой. При вычислении координат применяется ограничение на область поиска.</p>
+</details><p><strong>Дополнительный вопрос:</strong> Пусть $c=(2;2)$ и $x_w=(1;2)$. Найди отражённую точку при $\alpha=1$.</p><details><summary>Показать / скрыть ответ</summary>
+<div class="formula">$$x_r=(2;2)+((2;2)-(1;2))=(3;2)$$</div>
+</details><fieldset><legend>Оценка ответа:</legend><label><input type="radio" name="q10" value="Знаю"> Знаю</label><label><input type="radio" name="q10" value="Плаваю"> Плаваю</label><label><input type="radio" name="q10" value="Не знаю"> Не знаю</label></fieldset></section>
+<section><h2>12. Нелдер-Мид: расширение</h2><p><strong>Когда используется расширение и как вычисляется расширенная точка?</strong></p><details><summary>Показать / скрыть ответ</summary>
+<p>Если отражённая точка лучше текущей лучшей вершины, пробуем шагнуть дальше в том же направлении:</p>
+<div class="formula">$$x_e=c+\gamma(x_r-c),\qquad \gamma=2$$</div>
+<p>$x_e$ - расширенная точка, $x_r$ - отражённая, $c$ - центр двух лучших вершин. $\gamma$ - коэффициент расширения. Из отражённой и расширенной точек принимается та, у которой меньше значение функции (при равенстве - отражённая).</p>
+</details><p><strong>Дополнительный вопрос:</strong> Если $c=(2;2)$ и $x_r=(3;2)$, чему равен $x_e$ при $\gamma=2$?</p><details><summary>Показать / скрыть ответ</summary>
+<div class="formula">$$x_e=(2;2)+2((3;2)-(2;2))=(4;2)$$</div>
+</details><fieldset><legend>Оценка ответа:</legend><label><input type="radio" name="q11" value="Знаю"> Знаю</label><label><input type="radio" name="q11" value="Плаваю"> Плаваю</label><label><input type="radio" name="q11" value="Не знаю"> Не знаю</label></fieldset></section>
+<section><h2>13. Нелдер-Мид: сжатие</h2><p><strong>Чем различаются внешнее и внутреннее сжатие? Запиши обе формулы и условие принятия.</strong></p><details><summary>Показать / скрыть ответ</summary>
+<p>Внешнее сжатие используется, если $f(x_s)\le f(x_r)&lt;f(x_w)$:</p>
+<div class="formula">$$x_c=c+\rho(x_r-c)$$</div>
+<p>Внутреннее сжатие используется, если $f(x_r)\ge f(x_w)$:</p>
+<div class="formula">$$x_c=c+\rho(x_w-c)$$</div>
+<p>$\rho=0{,}5$ - коэффициент сжатия, $x_c$ - новая точка. Внешнее сжатие принимается при $f(x_c)\le f(x_r)$, внутреннее - при $f(x_c)&lt;f(x_w)$. Иначе выполняется редукция.</p>
+</details><p><strong>Дополнительный вопрос:</strong> При $c=(2;2)$ и $x_w=(4;2)$ найди точку внутреннего сжатия.</p><details><summary>Показать / скрыть ответ</summary>
+<div class="formula">$$x_c=(2;2)+0{,}5((4;2)-(2;2))=(3;2)$$</div>
+</details><fieldset><legend>Оценка ответа:</legend><label><input type="radio" name="q12" value="Знаю"> Знаю</label><label><input type="radio" name="q12" value="Плаваю"> Плаваю</label><label><input type="radio" name="q12" value="Не знаю"> Не знаю</label></fieldset></section>
+<section><h2>14. Нелдер-Мид: редукция</h2><p><strong>Что происходит, если сжатие не помогло? Почему лучшая вершина не перемещается?</strong></p><details><summary>Показать / скрыть ответ</summary>
+<p>Выполняется редукция: две оставшиеся вершины приближаются к лучшей.</p>
+<div class="formula">$$x_i'=x_b+\sigma(x_i-x_b),\qquad \sigma=0{,}5$$</div>
+<p>$x_i$ - одна из двух остальных вершин, $x_i'$ - её новое положение, $\sigma$ - коэффициент редукции (не стандартное отклонение ACO_R). Лучшая вершина сохраняется, чтобы не потерять уже достигнутое качество.</p>
+<p>После перемещения каждой вершины заново вычисляется функция, если остался бюджет.</p>
+</details><p><strong>Дополнительный вопрос:</strong> Лучшая вершина $(2;2)$, другая вершина $(4;4)$. Найди её положение после редукции.</p><details><summary>Показать / скрыть ответ</summary>
+<div class="formula">$$x_i'=(2;2)+0{,}5((4;4)-(2;2))=(3;3)$$</div>
+</details><fieldset><legend>Оценка ответа:</legend><label><input type="radio" name="q13" value="Знаю"> Знаю</label><label><input type="radio" name="q13" value="Плаваю"> Плаваю</label><label><input type="radio" name="q13" value="Не знаю"> Не знаю</label></fieldset></section>
+<section><h2>15. Нелдер-Мид: завершение</h2><p><strong>Как определяется сходимость в нашем коде? Гарантирует ли она глобальный минимум?</strong></p><details><summary>Показать / скрыть ответ</summary>
+<div class="formula">$$\max_i\|x_i-x_b\|&lt;10^{-8},\qquad \max_i|f(x_i)-f(x_b)|&lt;10^{-8}$$</div>
+<p>Оба условия должны выполниться одновременно. $\|x_i-x_b\|$ - евклидово расстояние от вершины до лучшей; второе условие ограничивает разброс значений функции. Допуск <code>tol</code> равен $10^{-8}$. Метод также останавливается при исчерпании бюджета.</p>
+<p>Сходимость означает, что симплекс стал мал и значения близки друг к другу, но не доказывает глобальную оптимальность.</p>
+</details><p><strong>Дополнительный вопрос:</strong> Совпадает ли допуск сходимости $10^{-8}$ с порогом успеха в эксперименте?</p><details><summary>Показать / скрыть ответ</summary>
+<p>Нет. Допуск используется внутри Нелдера-Мида; порог абсолютной ошибки для сравнения методов равен $10^{-4}$. Это разные критерии.</p>
+</details><fieldset><legend>Оценка ответа:</legend><label><input type="radio" name="q14" value="Знаю"> Знаю</label><label><input type="radio" name="q14" value="Плаваю"> Плаваю</label><label><input type="radio" name="q14" value="Не знаю"> Не знаю</label></fieldset></section>
+<section><h2>16. Последовательная гибридизация</h2><p><strong>Объясни блок-схему гибридного алгоритма от начала до конца. Что передаётся между этапами?</strong></p><details><summary>Показать / скрыть ответ</summary>
+<p>В <code>optimizer.py</code> создаётся общий счётчик вычислений. ACO_R формирует и оценивает 40 случайных точек, генерирует ещё 20 кандидатов и сохраняет лучшие. После 60 вычислений лучшая найденная точка передаётся Нелдеру-Миду. Локальный метод строит симплекс и уточняет решение до сходимости или исчерпания остатка бюджета. Возвращается лучшая точка за оба этапа.</p>
+<p>При стандартных параметрах есть одно переключение. Оба алгоритма работают без вычисления производных.</p>
+</details><p><strong>Дополнительный вопрос:</strong> Почему это последовательный гибрид, а не чередование методов?</p><details><summary>Показать / скрыть ответ</summary>
+<p>ACO_R полностью заканчивает свой этап, затем запускается Нелдер-Мид. Возврата к ACO_R после начала локального этапа нет.</p>
+</details><fieldset><legend>Оценка ответа:</legend><label><input type="radio" name="q15" value="Знаю"> Знаю</label><label><input type="radio" name="q15" value="Плаваю"> Плаваю</label><label><input type="radio" name="q15" value="Не знаю"> Не знаю</label></fieldset></section>
+<section><h2>17. NFE и ограничение бюджета</h2><p><strong>Что означает NFE? Как обеспечивается единый бюджет вычислений у гибрида?</strong></p><details><summary>Показать / скрыть ответ</summary>
+<p>NFE (Number of Function Evaluations) - число вычислений целевой функции. В <code>common.py</code> класс <code>Evaluations</code> записывает одно значение в историю после каждого вызова функции. В <code>optimizer.py</code> один общий объект <code>evaluate</code> передаётся обоим методам, поэтому учитывает вызовы обоих этапов. При стандартном бюджете:</p>
+<div class="formula">$$B=10000,\quad B_{\mathrm{ACO}}=60,\quad B_{\mathrm{NM}}\le9940$$</div>
+<p>$B$ - общий бюджет, $B_{\mathrm{ACO}}$ - затраты первого этапа, $B_{\mathrm{NM}}$ - затраты второго. Внутренние счётчики методов контролируют свои лимиты, но не удваивают число вызовов исходной функции.</p>
+</details><p><strong>Дополнительный вопрос:</strong> Что делает <code>min(global_nfe, max(1, max_nfe - 3))</code> при бюджете 50?</p><details><summary>Показать / скрыть ответ</summary>
+<div class="formula">$$\min(60,\max(1,50-3))=47$$</div>
+<p>ACO_R получает 47 вычислений, а три оставляются на начальный симплекс. При очень маленьком бюджете построить все три вершины может быть невозможно.</p>
+</details><fieldset><legend>Оценка ответа:</legend><label><input type="radio" name="q16" value="Знаю"> Знаю</label><label><input type="radio" name="q16" value="Плаваю"> Плаваю</label><label><input type="radio" name="q16" value="Не знаю"> Не знаю</label></fieldset></section>
+<section><h2>18. Seed и воспроизводимость</h2><p><strong>Что такое seed? Почему для каждого метода используют 30 различных seed?</strong></p><details><summary>Показать / скрыть ответ</summary>
+<p>Seed - начальное значение генератора псевдослучайных чисел. <code>np.random.default_rng(seed)</code> создаёт генератор. При одинаковом seed, функции, параметрах и окружении повторяются случайные числа, координаты, история и NFE. Измеренное время при этом может отличаться.</p>
+<p>Разные seed от 1 до 30 дают разные случайные начальные условия и позволяют оценить устойчивость алгоритма.</p>
+</details><p><strong>Дополнительный вопрос:</strong> Почему нельзя выполнить 30 запусков только с seed=1 и считать это полноценным сравнением устойчивости?</p><details><summary>Показать / скрыть ответ</summary>
+<p>Начальные условия повторятся, поэтому результаты будут дублировать один эксперимент, а зависимость от случайной инициализации останется непроверенной.</p>
+</details><fieldset><legend>Оценка ответа:</legend><label><input type="radio" name="q17" value="Знаю"> Знаю</label><label><input type="radio" name="q17" value="Плаваю"> Плаваю</label><label><input type="radio" name="q17" value="Не знаю"> Не знаю</label></fieldset></section>
+<section><h2>19. Python: класс Evaluations</h2><p><strong>Зачем в common.py нужны <code>__init__</code>, <code>__call__</code> и <code>@property</code>? Что делает self?</strong></p><details><summary>Показать / скрыть ответ</summary>
+<p><code>__init__</code> инициализирует объект: сохраняет функцию, бюджет, лучший результат и пустые списки. <code>self</code> - ссылка на текущий объект.</p>
+<p><code>__call__(self, x)</code> позволяет вызвать объект как функцию: <code>evaluate(x)</code>. Внутри проверяется бюджет, вызывается исходная функция, обновляется лучший результат и история.</p>
+<p><code>@property</code> позволяет читать вычисляемые свойства без круглых скобок: <code>evaluate.nfe</code> возвращает длину истории, <code>evaluate.remaining</code> - бюджет минус NFE.</p>
+</details><p><strong>Дополнительный вопрос:</strong> При <code>history = [12, 8, 8, 1]</code> и <code>max_nfe = 10</code> чему равны nfe и remaining?</p><details><summary>Показать / скрыть ответ</summary>
+<p>NFE равно 4, остаток бюджета равен $10-4=6$. Даже если значение не улучшилось, вызов функции всё равно учитывается.</p>
+</details><fieldset><legend>Оценка ответа:</legend><label><input type="radio" name="q18" value="Знаю"> Знаю</label><label><input type="radio" name="q18" value="Плаваю"> Плаваю</label><label><input type="radio" name="q18" value="Не знаю"> Не знаю</label></fieldset></section>
+<section><h2>20. История и траектория поиска</h2><p><strong>Чем отличаются <code>history</code>, <code>trajectory</code>, <code>trajectory_nfe</code> и <code>snapshots</code>? Почему используется <code>x.copy()</code>?</strong></p><details><summary>Показать / скрыть ответ</summary>
+<p><code>history</code> хранит лучшее значение функции после каждого вычисления, поэтому при минимизации не возрастает. <code>trajectory</code> хранит координаты только тех точек, которые улучшили результат, а <code>trajectory_nfe</code> - номера соответствующих вычислений. <code>snapshots</code> хранит копии архива ACO_R после инициализации и обновлений.</p>
+<p><code>x.copy()</code> сохраняет независимую копию массива, чтобы последующие изменения исходного массива не испортили записанную точку.</p>
+</details><p><strong>Дополнительный вопрос:</strong> Вызовы функции дали 10, 4, 7, 2. Какой будет history и на каких NFE обновится trajectory?</p><details><summary>Показать / скрыть ответ</summary>
+<p><code>history = [10, 4, 4, 2]</code>; <code>trajectory_nfe = [1, 2, 4]</code>. Третья оценка не улучшила минимум.</p>
+</details><fieldset><legend>Оценка ответа:</legend><label><input type="radio" name="q19" value="Знаю"> Знаю</label><label><input type="radio" name="q19" value="Плаваю"> Плаваю</label><label><input type="radio" name="q19" value="Не знаю"> Не знаю</label></fieldset></section>
+<section><h2>21. Интерфейс оптимизатора</h2><p><strong>Для чего нужен <code>optimize(f, bounds, max_nfe=10000, seed=None, constraints=None, **params)</code>? Что возвращает функция?</strong></p><details><summary>Показать / скрыть ответ</summary>
+<p>Это входная функция гибридного алгоритма, которую может вызвать проверяющая программа. <code>f</code> - целевая функция, <code>bounds</code> - границы двух координат, <code>max_nfe</code> - бюджет, <code>seed</code> - начальное значение генератора, <code>constraints</code> - дополнительные ограничения (в варианте 8 их нет), <code>**params</code> - дополнительные именованные настройки.</p>
+<p>Результат - словарь с <code>x</code> (лучшие координаты), <code>f</code> (лучшее значение), <code>nfe</code> (число вычислений), <code>history</code>, <code>switches</code> (номера переключений) и дополнительными данными для визуализации. Внутри <code>optimize</code> не измеряется время и не рисуются графики.</p>
+</details><p><strong>Дополнительный вопрос:</strong> Зачем оптимизатор принимает функцию f, а не напрямую вызывает himmelblau?</p><details><summary>Показать / скрыть ответ</summary>
+<p>Чтобы алгоритм можно было запускать и на другой целевой функции с тем же интерфейсом двух координат. Известные координаты минимумов не нужны для поиска.</p>
+</details><fieldset><legend>Оценка ответа:</legend><label><input type="radio" name="q20" value="Знаю"> Знаю</label><label><input type="radio" name="q20" value="Плаваю"> Плаваю</label><label><input type="radio" name="q20" value="Не знаю"> Не знаю</label></fieldset></section>
+<section><h2>22. Структура программы</h2><p><strong>Какие файлы отвечают за алгоритмы, а какие за эксперименты?</strong></p><details><summary>Показать / скрыть ответ</summary>
+<p><code>functions.py</code> - тестовая функция и её параметры; <code>aco.py</code> - ACO_R; <code>nelder_mead.py</code> - локальный метод; <code>optimizer.py</code> - их объединение; <code>common.py</code> - счётчики и история.</p>
+<p><code>run.py</code> - запуск выбранного метода и измерение времени; <code>experiment.py</code> - серии запусков, статистика и сохранение данных; <code>demo.py</code> - вход в сравнительный эксперимент; <code>visualize.py</code> - графики; <code>test.py</code> - проверки; <code>t1.py</code> - сравнение бюджетов первого этапа.</p>
+</details><p><strong>Дополнительный вопрос:</strong> В каком файле изменить число вычислений глобального этапа гибрида по умолчанию?</p><details><summary>Показать / скрыть ответ</summary>
+<p>В <code>optimizer.py</code>, параметр <code>global_nfe</code>. Это изменит момент переключения, поэтому результаты эксперимента после изменения нужно пересчитать.</p>
+</details><fieldset><legend>Оценка ответа:</legend><label><input type="radio" name="q21" value="Знаю"> Знаю</label><label><input type="radio" name="q21" value="Плаваю"> Плаваю</label><label><input type="radio" name="q21" value="Не знаю"> Не знаю</label></fieldset></section>
+<section><h2>23. Команды запуска</h2><p><strong>Какими командами проверить код, выполнить один запуск и провести все эксперименты?</strong></p><details><summary>Показать / скрыть ответ</summary>
+<p>Команды из папки с кодом:</p>
+<p><code>python -m pip install -r requirements.txt</code> - установить зависимости.</p>
+<p><code>python test.py</code> - проверки.</p>
+<p><code>python run.py --func himmelblau --seed 1</code> - один запуск гибрида.</p>
+<p><code>python demo.py --func himmelblau --runs 30</code> - по 30 запусков каждого из трёх методов и построение графиков.</p>
+</details><p><strong>Дополнительный вопрос:</strong> Как отдельно запустить ACO_R и Нелдера-Мида?</p><details><summary>Показать / скрыть ответ</summary>
+<p><code>python run.py --method aco --seed 1</code></p>
+<p><code>python run.py --method nm --seed 1</code></p>
+<p>Для гибрида можно указать <code>--method hybrid</code> или не указывать метод: он используется по умолчанию.</p>
+</details><fieldset><legend>Оценка ответа:</legend><label><input type="radio" name="q22" value="Знаю"> Знаю</label><label><input type="radio" name="q22" value="Плаваю"> Плаваю</label><label><input type="radio" name="q22" value="Не знаю"> Не знаю</label></fieldset></section>
+<section><h2>24. Ошибка и критерий успеха</h2><p><strong>Как определяется абсолютная ошибка и успешность запуска? Почему ошибка на функции Химмельблау совпадает со значением функции?</strong></p><details><summary>Показать / скрыть ответ</summary>
+<div class="formula">$$e=|f(x^*)-f_{\min}|,\qquad e\le 10^{-4}$$</div>
+<p>$x^*$ - лучшая найденная точка, $f_{\min}$ - известный глобальный минимум, $e$ - абсолютная ошибка значения функции. Для Химмельблау $f_{\min}=0$ и $f(x^*)\ge0$, поэтому $e=f(x^*)$. Успех оценивается по значению функции, а не по расстоянию до конкретного минимума.</p>
+</details><p><strong>Дополнительный вопрос:</strong> Успешен ли запуск с $f(x^*)=0{,}0002$? А с $f(x^*)=0{,}00001$?</p><details><summary>Показать / скрыть ответ</summary>
+<p>Первый нет: $2\cdot10^{-4}&gt;10^{-4}$. Второй да: $10^{-5}&lt;10^{-4}$.</p>
+</details><fieldset><legend>Оценка ответа:</legend><label><input type="radio" name="q23" value="Знаю"> Знаю</label><label><input type="radio" name="q23" value="Плаваю"> Плаваю</label><label><input type="radio" name="q23" value="Не знаю"> Не знаю</label></fieldset></section>
+<section><h2>25. Эксперименты и статистика</h2><p><strong>Какие данные записываются при каждом запуске? Какие показатели сравниваются в сводной таблице?</strong></p><details><summary>Показать / скрыть ответ</summary>
+<p>В <code>res/results.csv</code> сохраняются метод, seed, координаты, значение функции, абсолютная ошибка, полное NFE, NFE первого достижения порога, признак успеха и время в секундах.</p>
+<p>В <code>res/summary.csv</code> для каждого метода вычисляются лучшее и худшее значения функции, средняя и медианная ошибки, доля успехов, среднее время, среднее полное NFE и среднее NFE до порога. Среднее NFE до порога берётся только по запускам, достигшим его.</p>
+<div class="formula">$$\overline e=\frac1n\sum_{i=1}^{n}e_i,\qquad P_{\mathrm{success}}=\frac{n_{\mathrm{success}}}{n}$$</div>
+<p>$n$ - число запусков, $e_i$ - ошибка запуска $i$, $n_{\mathrm{success}}$ - число успешных запусков. Медиана - центральное значение отсортированного ряда (для чётного числа значений - среднее двух центральных).</p>
+</details><p><strong>Дополнительный вопрос:</strong> Если из 30 запусков успешны 27, какова доля успеха?</p><details><summary>Показать / скрыть ответ</summary>
+<div class="formula">$$\frac{27}{30}\cdot100\%=90\%$$</div>
+</details><fieldset><legend>Оценка ответа:</legend><label><input type="radio" name="q24" value="Знаю"> Знаю</label><label><input type="radio" name="q24" value="Плаваю"> Плаваю</label><label><input type="radio" name="q24" value="Не знаю"> Не знаю</label></fieldset></section>
+<section><h2>26. Результат одного запуска</h2><p><strong>Что означают поля вывода гибрида с seed=1: NFE=177, NFE до цели=92 и f=3.664442e-16?</strong></p><details><summary>Показать / скрыть ответ</summary>
+<p>Найденная точка в отчёте: приблизительно $(-2{,}80511809;3{,}13131252)$.</p>
+<div class="formula">$$f(x^*)=3{,}664442\cdot10^{-16}$$</div>
+<p>На 92-м вычислении впервые достигнут порог ошибки, после чего алгоритм продолжил уточнение и завершился на 177-м вычислении. Общее число вызовов не превышает 10 000. Запись <code>e-16</code> в числе означает умножение на $10^{-16}$.</p>
+</details><p><strong>Дополнительный вопрос:</strong> Сколько вычислений выполнено после первого достижения порога?</p><details><summary>Показать / скрыть ответ</summary>
+<div class="formula">$$177-92=85$$</div>
+</details><fieldset><legend>Оценка ответа:</legend><label><input type="radio" name="q25" value="Знаю"> Знаю</label><label><input type="radio" name="q25" value="Плаваю"> Плаваю</label><label><input type="radio" name="q25" value="Не знаю"> Не знаю</label></fieldset></section>
+<section><h2>27. Результаты сравнения трёх методов</h2><p><strong>Какой метод оказался лучшим по точности, скорости и NFE? Приведи результаты из сравнительной таблицы.</strong></p><details><summary>Показать / скрыть ответ</summary>
+<p>Все три метода достигли порога в 30 из 30 запусков.</p>
+<p>ACO_R: средняя ошибка $8{,}9057\cdot10^{-25}$, среднее полное NFE 10 000, NFE до порога 770,7, среднее время 0,279153 с.</p>
+<p>Нелдер-Мид: средняя ошибка $3{,}1719\cdot10^{-16}$, полное NFE 128,7, NFE до порога 47,4, время 0,001554 с.</p>
+<p>Гибрид: средняя ошибка $3{,}0627\cdot10^{-16}$, полное NFE 178,9, NFE до порога 97,1, время 0,002307 с.</p>
+<p>По остаточной ошибке лидирует ACO_R, по скорости и числу вычислений - Нелдер-Мид. Гибрид значительно быстрее отдельного ACO_R, но уступает локальному методу по скорости. Время относится к сохранённому эксперименту и может отличаться на другом компьютере.</p>
+</details><p><strong>Дополнительный вопрос:</strong> Почему нельзя считать ACO_R лучшим по всем критериям только потому, что его ошибка меньше?</p><details><summary>Показать / скрыть ответ</summary>
+<p>Он использует весь бюджет, а все три метода и так достигли требуемой точности. Нужно отдельно учитывать вычислительные затраты, время и устойчивость.</p>
+</details><fieldset><legend>Оценка ответа:</legend><label><input type="radio" name="q26" value="Знаю"> Знаю</label><label><input type="radio" name="q26" value="Плаваю"> Плаваю</label><label><input type="radio" name="q26" value="Не знаю"> Не знаю</label></fieldset></section>
+<section><h2>28. Графики и их интерпретация</h2><p><strong>Что показывают поверхность функции, график сходимости, траектории и боксплот?</strong></p><details><summary>Показать / скрыть ответ</summary>
+<p><code>surface.png</code> показывает рельеф функции и четыре области минимума. На <code>convergence.png</code> и <code>convergence_zoom.png</code> по горизонтали отложено NFE, по вертикали - лучшая ошибка в логарифмическом масштабе. Вертикальная линия показывает переключение гибрида на NFE=60, горизонтальная - порог ошибки.</p>
+<p>Три графика <code>trajectory_*.png</code> соединяют только точки, улучшившие результат, на фоне линий уровня $\log_{10}(1+f)$.</p>
+<p><code>boxplot_errors.png</code> показывает медиану и разброс ошибок по 30 запускам каждого метода; ящик соответствует интервалу между первым и третьим квартилями.</p>
+</details><p><strong>Дополнительный вопрос:</strong> Почему на графике ошибки нельзя брать логарифм нуля и что сделано в коде?</p><details><summary>Показать / скрыть ответ</summary>
+<p>Логарифм нуля не определён. Только при построении логарифмических графиков ошибки ограничиваются снизу числом $10^{-30}$. Реальные значения в таблицах не меняются.</p>
+</details><fieldset><legend>Оценка ответа:</legend><label><input type="radio" name="q27" value="Знаю"> Знаю</label><label><input type="radio" name="q27" value="Плаваю"> Плаваю</label><label><input type="radio" name="q27" value="Не знаю"> Не знаю</label></fieldset></section>
+<section><h2>29. Проверки корректности</h2><p><strong>Какие пять проверок выполняет test.py и что они доказывают?</strong></p><details><summary>Показать / скрыть ответ</summary>
+<p>1. Реальное число вызовов функции совпадает с NFE; проверяются бюджет, границы, история и лучший результат при разных лимитах.</p>
+<p>2. При одинаковом seed повторяются координаты, история и NFE.</p>
+<p>3. При стандартных параметрах гибрид переключается после 60 вычислений, а архив фиксируется на 40 и 60.</p>
+<p>4. Гибрид находит минимум другой квадратичной функции.</p>
+<p>5. Нелдер-Мид работает при узких границах.</p>
+<p>Тесты проверяют конкретные свойства реализации, но не гарантируют глобальную сходимость на всех возможных функциях.</p>
+</details><p><strong>Дополнительный вопрос:</strong> Зачем в тесте считать вызовы f независимо от внутреннего счётчика?</p><details><summary>Показать / скрыть ответ</summary>
+<p>Чтобы обнаружить ошибки учёта: алгоритм может фактически вызвать функцию больше раз, чем сообщил в результате.</p>
+</details><fieldset><legend>Оценка ответа:</legend><label><input type="radio" name="q28" value="Знаю"> Знаю</label><label><input type="radio" name="q28" value="Плаваю"> Плаваю</label><label><input type="radio" name="q28" value="Не знаю"> Не знаю</label></fieldset></section>
+<section><h2>30. Выбор параметров и вывод</h2><p><strong>Почему глобальный этап ограничен 60 вычислениями? В каких задачах гибрид потенциально полезнее отдельного Нелдера-Мида?</strong></p><details><summary>Показать / скрыть ответ</summary>
+<p>В <code>t1.py</code> сравнивались бюджеты ACO_R 60, 100, 200 и 400. Все варианты дали по 30 успешных запусков, среднее NFE до порога составило 97,1; 135,3; 234,8; 432,9 соответственно. Для данной функции выбрали 60 (40 начальных точек и 20 кандидатов).</p>
+<p>Подбор сделан на той же функции и тех же seed, поэтому не доказывает универсальное превосходство этих настроек. У Химмельблау все четыре минимума равнозначны, поэтому отдельный локальный метод оказался достаточно надёжным. Глобальный этап потенциально полезнее при неравноценных локальных минимумах, когда начальная точка сильно влияет на итог.</p>
+</details><p><strong>Дополнительный вопрос:</strong> Что можно улучшить в следующем исследовании, не подгоняя результаты?</p><details><summary>Показать / скрыть ответ</summary>
+<p>Проверить несколько функций с неравноценными локальными минимумами, использовать независимые seed для оценки настроек и исследовать адаптивное переключение. Не утверждать, что гибрид всегда лучше, без подтверждения экспериментами.</p>
+</details><fieldset><legend>Оценка ответа:</legend><label><input type="radio" name="q29" value="Знаю"> Знаю</label><label><input type="radio" name="q29" value="Плаваю"> Плаваю</label><label><input type="radio" name="q29" value="Не знаю"> Не знаю</label></fieldset></section>
+<section id="results"><h2>Итоги</h2><p id="counts" aria-live="polite"></p><textarea id="report" rows="16" readonly aria-label="Итоги занятия"></textarea><p><button id="copy">Скопировать итоги</button> <button id="reset">Сбросить оценки</button></p></section>
+<script>
+const names=["1. Постановка задачи","2. Функция Химмельблау","3. Свойства функции и методы поиска","4. ACO_R: создание архива","5. ACO_R: ранговые веса","6. ACO_R: вероятности выбора","7. ACO_R: разброс кандидатов","8. ACO_R: нормальное распределение","9. ACO_R: обновление архива","10. Нелдер-Мид: начальный симплекс","11. Нелдер-Мид: сортировка и отражение","12. Нелдер-Мид: расширение","13. Нелдер-Мид: сжатие","14. Нелдер-Мид: редукция","15. Нелдер-Мид: завершение","16. Последовательная гибридизация","17. NFE и ограничение бюджета","18. Seed и воспроизводимость","19. Python: класс Evaluations","20. История и траектория поиска","21. Интерфейс оптимизатора","22. Структура программы","23. Команды запуска","24. Ошибка и критерий успеха","25. Эксперименты и статистика","26. Результат одного запуска","27. Результаты сравнения трёх методов","28. Графики и их интерпретация","29. Проверки корректности","30. Выбор параметров и вывод"];const key='studybruh-optimization-lab5-v8';let state={};try{state=JSON.parse(localStorage.getItem(key)||'{}')||{}}catch(e){}
+for(const k of Object.keys(state)){state[k]=({'Знает':'Знаю','Плавает':'Плаваю','Не знает':'Не знаю'})[state[k]]||state[k]}
+const inputs=[...document.querySelectorAll('input[type=radio]')];
+function render(){const values=names.map((_,i)=>state['q'+i]);document.getElementById('counts').textContent='Проверено '+values.filter(Boolean).length+' из '+names.length+' | Знаю: '+values.filter(v=>v==='Знаю').length+' | Плаваю: '+values.filter(v=>v==='Плаваю').length+' | Не знаю: '+values.filter(v=>v==='Не знаю').length;document.getElementById('report').value=names.map((n,i)=>n+': '+(values[i]||'Не проверено')).join('\n');try{localStorage.setItem(key,JSON.stringify(state))}catch(e){}}
+inputs.forEach(el=>{el.checked=state[el.name]===el.value;el.addEventListener('change',()=>{state[el.name]=el.value;render()})});
+document.getElementById('reset').addEventListener('click',()=>{if(confirm('Сбросить все оценки?')){state={};inputs.forEach(el=>el.checked=false);render()}});
+document.getElementById('copy').addEventListener('click',async()=>{const r=document.getElementById('report');try{await navigator.clipboard.writeText(r.value)}catch(e){r.focus();r.select()}});render();
+</script></body></html>
